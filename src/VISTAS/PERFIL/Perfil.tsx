@@ -36,6 +36,7 @@ const Perfil = () => {
   } = usePlayerEconomy();
   const [usuario, setUsuario] = useState<SessionUser | null>(() => getSessionUser());
   const [planesAbiertos, setPlanesAbiertos] = useState(false);
+  const abrirPlanes = () => setPlanesAbiertos(true);
   const { resumen, cargando, error, recargar } = usePerfilResumen(isAuthenticated);
 
   const volver = useCallback(() => {
@@ -76,6 +77,7 @@ const Perfil = () => {
                 usuario={usuario}
                 esPremium={esPremium}
                 mesActual={resumen?.periodo.mes}
+                onAbrirPlanes={abrirPlanes}
               />
 
               {regresoDeMercadoPago && (
@@ -105,7 +107,7 @@ const Perfil = () => {
                 isLoading={isLoading}
                 esPremium={esPremium}
                 diasDesbloqueados={diasDesbloqueados}
-                onMejorar={() => setPlanesAbiertos(true)}
+                onMejorar={abrirPlanes}
               />
 
               {error && <PanelError cargando={cargando} onReintentar={() => void recargar()} />}

@@ -23,7 +23,7 @@ export function ResumenTarjetas({
   onMejorar,
 }: ResumenTarjetasProps) {
   return (
-    <div className="grid grid-cols-3 gap-5 max-md:grid-cols-1 max-md:gap-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
       <section className={`${PANEL} flex flex-col gap-1`} aria-label="Racha actual">
         <span className="flex items-center gap-2 text-sm text-menu-copy">
           <IonIcon icon={flameOutline} className="text-[#edd499]" aria-hidden="true" />
@@ -51,26 +51,32 @@ export function ResumenTarjetas({
         </span>
       </section>
 
-      <section className={`${PANEL} flex flex-col gap-1`} aria-label="Suscripción">
-        <span className="flex items-center gap-2 text-sm text-menu-copy">
-          <IonIcon icon={ribbonOutline} className="text-[#8bd9cc]" aria-hidden="true" />
-          Suscripción
-        </span>
-        <strong className="text-[2rem] leading-tight font-bold">
-          {esPremium ? 'Premium' : 'Básica'}
-        </strong>
-        <span className="text-sm leading-snug text-menu-copy">
-          {esPremium
-            ? 'Acceso completo al archivo de desafíos.'
-            : `${diasDesbloqueados.length} ${
-                diasDesbloqueados.length === 1 ? 'día desbloqueado' : 'días desbloqueados'
-              } con puntos.`}
-        </span>
+      <section
+        className="col-span-full flex flex-col gap-4 rounded-2xl bg-[#ecd098] p-5 text-[#172433] sm:flex-row sm:items-center sm:justify-between sm:px-[26px]"
+        aria-label="Suscripción"
+      >
+        <div className="flex flex-col gap-1">
+          <span className="flex items-center gap-2 text-sm font-bold">
+            <IonIcon icon={ribbonOutline} aria-hidden="true" />
+            Suscripción
+          </span>
+          <strong className="text-[2rem] leading-tight font-bold">
+            {esPremium ? 'Premium' : 'Básica'}
+          </strong>
+          <span className="text-sm leading-snug text-[#3d3427]">
+            {esPremium
+              ? 'Acceso completo al archivo de desafíos.'
+              : `${diasDesbloqueados.length} ${
+                  diasDesbloqueados.length === 1 ? 'día desbloqueado' : 'días desbloqueados'
+                } con puntos.`}
+          </span>
+        </div>
         {!esPremium && (
           <button
             type="button"
+            aria-haspopup="dialog"
             onClick={onMejorar}
-            className="mt-3 inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 self-start rounded-[10px] border border-[#edd499]/50 bg-[#edd499]/10 px-3.5 py-2 font-[inherit] text-sm font-bold text-[#edd499] transition-colors hover:bg-[#edd499]/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#edd499]"
+            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-[#172433] px-4 py-2 text-sm font-bold text-[#f3f6fa] transition-colors hover:bg-[#2a394c] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-[#172433]"
           >
             <IonIcon icon={sparklesOutline} aria-hidden="true" />
             Mejorar suscripción

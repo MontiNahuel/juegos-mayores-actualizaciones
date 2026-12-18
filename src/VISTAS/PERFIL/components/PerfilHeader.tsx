@@ -1,6 +1,6 @@
 /* Identidad del jugador: inicial, nombre, alta y plan. */
 import { IonIcon } from '@ionic/react';
-import { ribbonOutline } from 'ionicons/icons';
+import { chevronDownOutline, ribbonOutline } from 'ionicons/icons';
 import type { SessionUser } from '../../AUTH/sessionStore';
 import { formatearMes } from '../utils/perfilUtils';
 
@@ -18,14 +18,15 @@ interface PerfilHeaderProps {
   usuario: SessionUser | null;
   esPremium: boolean;
   mesActual?: string;
+  onAbrirPlanes: () => void;
 }
 
-export function PerfilHeader({ usuario, esPremium, mesActual }: PerfilHeaderProps) {
+export function PerfilHeader({ usuario, esPremium, mesActual, onAbrirPlanes }: PerfilHeaderProps) {
   const alta = formatearAlta(usuario?.dateStart);
   const inicial = (usuario?.name ?? '?').trim().charAt(0).toUpperCase();
 
   return (
-    <header className="mt-3 mb-8 flex flex-wrap items-center gap-5 max-md:mt-2 max-md:gap-4">
+    <header className="mt-3 mb-8 flex flex-wrap items-center gap-5 max-md:mt-2 max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)] max-md:gap-x-4 max-md:gap-y-3">
       <span
         className="flex size-16 shrink-0 items-center justify-center rounded-full border border-[#8bd9cc]/35 bg-[#8bd9cc]/15 text-2xl font-extrabold text-[#8bd9cc]"
         aria-hidden="true"
@@ -44,16 +45,23 @@ export function PerfilHeader({ usuario, esPremium, mesActual }: PerfilHeaderProp
           {mesActual ? ` · ${formatearMes(mesActual)} en curso` : ''}
         </p>
       </div>
-      <span
-        className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold ${
-          esPremium
-            ? 'border-[#edd499]/45 bg-[#edd499]/10 text-[#edd499]'
-            : 'border-[#8bd9cc]/40 bg-[#8bd9cc]/10 text-[#8bd9cc]'
-        }`}
-      >
-        <IonIcon icon={ribbonOutline} aria-hidden="true" />
-        {esPremium ? 'Plan Premium' : 'Plan básico'}
-      </span>
+      {esPremium ? (
+        <span className="inline-flex items-center gap-2 rounded-full border border-[#edd499]/45 bg-[#edd499]/10 px-3.5 py-1.5 text-sm font-semibold text-[#edd499] max-md:col-start-2 max-md:justify-self-start">
+          <IonIcon icon={ribbonOutline} aria-hidden="true" />
+          Plan Premium
+        </span>
+      ) : (
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={onAbrirPlanes}
+          className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-[#8bd9cc]/60 bg-[#8bd9cc]/10 px-3.5 py-1.5 text-sm font-bold text-[#99dcd1] transition-colors hover:bg-[#8bd9cc]/20 focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-[#f3d894] max-md:col-start-2 max-md:justify-self-start"
+        >
+          <IonIcon icon={ribbonOutline} aria-hidden="true" />
+          Plan básico
+          <IonIcon icon={chevronDownOutline} aria-hidden="true" />
+        </button>
+      )}
     </header>
   );
 }
