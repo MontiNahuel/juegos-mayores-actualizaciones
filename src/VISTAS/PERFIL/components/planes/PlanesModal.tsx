@@ -21,7 +21,9 @@ export function PlanesModal({ isOpen, onClose }: PlanesModalProps) {
     cargando,
     error,
     aviso,
+    comprando,
     anualHabilitado,
+    checkoutDisponible,
     periodoActivo,
     cambio,
     planes,
@@ -72,6 +74,8 @@ export function PlanesModal({ isOpen, onClose }: PlanesModalProps) {
                   nivel={nivelDe(indice, planes.length)}
                   periodoActivo={periodoActivo}
                   cambio={cambio}
+                  comprando={comprando}
+                  checkoutDisponible={checkoutDisponible}
                   onElegir={elegirPlan}
                 />
               ))}

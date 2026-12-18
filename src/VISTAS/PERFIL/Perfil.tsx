@@ -32,6 +32,7 @@ const Perfil = () => {
     suscripcion,
     diasDesbloqueados,
     rachaTramosDiarios,
+    recargarEconomia,
   } = usePlayerEconomy();
   const [usuario, setUsuario] = useState<SessionUser | null>(() => getSessionUser());
   const [planesAbiertos, setPlanesAbiertos] = useState(false);
@@ -49,6 +50,18 @@ const Perfil = () => {
   );
 
   const esPremium = suscripcion === 'premium';
+  const regresoDeMercadoPago = new URLSearchParams(location.search).get('mercado_pago') === 'retorno';
+
+  useEffect(() => {
+    if (!regresoDeMercadoPago || !isAuthenticated || esPremium) return;
+    let consultas = 0;
+    const intervalo = window.setInterval(() => {
+      void recargarEconomia();
+      consultas += 1;
+      if (consultas >= 6) window.clearInterval(intervalo);
+    }, 5000);
+    return () => window.clearInterval(intervalo);
+  }, [regresoDeMercadoPago, isAuthenticated, esPremium, recargarEconomia]);
 
   return (
     <IonPage>
@@ -64,6 +77,26 @@ const Perfil = () => {
                 esPremium={esPremium}
                 mesActual={resumen?.periodo.mes}
               />
+
+              {regresoDeMercadoPago && (
+                <div className="mb-4 rounded-xl border border-current/15 px-4 py-3 text-sm">
+                  <p className="m-0" role="status">
+                    {esPremium
+                      ? 'Tu acceso Premium está activo.'
+                      : 'Tu acceso Premium se habilitará cuando Mercado Pago confirme el primer cobro.'}
+                  </p>
+                  {!esPremium && (
+                    <button
+                      type="button"
+                      className="mt-2 underline"
+                      disabled={isLoading}
+                      onClick={() => void recargarEconomia()}
+                    >
+                      Actualizar estado
+                    </button>
+                  )}
+                </div>
+              )}
 
               <ResumenTarjetas
                 racha={racha}

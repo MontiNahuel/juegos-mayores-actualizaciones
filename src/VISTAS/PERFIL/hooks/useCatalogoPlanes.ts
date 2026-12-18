@@ -7,6 +7,7 @@ import {
 } from '../components/planes/planesPeriodo';
 import {
   fetchPlanes,
+  iniciarCheckout,
   type CatalogoPlanes,
   type PeriodoCobro,
   type PlanSuscripcion,
@@ -17,6 +18,8 @@ export function useCatalogoPlanes(isOpen: boolean) {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(false);
   const [aviso, setAviso] = useState('');
+  const [comprando, setComprando] = useState<string | null>(null);
+  const compraEnCurso = useRef(false);
   const [periodo, setPeriodo] = useState<PeriodoCobro>('mensual');
   const [cambio, setCambio] = useState<CambioPeriodo | null>(null);
   const secuencia = useRef(0);
@@ -77,18 +80,32 @@ export function useCatalogoPlanes(isOpen: boolean) {
     }, DURACION_CAMBIO);
   };
 
-  const elegirPlan = (plan: PlanSuscripcion) => {
-    const modalidad = periodoActivo === 'anual' ? ' en su modalidad anual' : '';
-    setAviso(
-      `La compra de “${plan.nombre}”${modalidad} va a estar disponible cuando conectemos la pasarela de pagos.`,
-    );
+  const elegirPlan = async (plan: PlanSuscripcion) => {
+    if (compraEnCurso.current) return;
+    compraEnCurso.current = true;
+    setComprando(plan.codigo);
+    setAviso('');
+    try {
+      window.location.assign(await iniciarCheckout(plan.codigo, periodoActivo));
+    } catch (error) {
+      setAviso(
+        error instanceof Error && !(error instanceof TypeError)
+          ? error.message
+          : 'No pudimos iniciar la suscripción. Volvé a intentarlo.',
+      );
+    } finally {
+      compraEnCurso.current = false;
+      setComprando(null);
+    }
   };
 
   return {
     cargando,
     error,
     aviso,
+    comprando,
     anualHabilitado,
+    checkoutDisponible: catalogo?.checkout_disponible === true,
     periodoActivo,
     cambio,
     planes,

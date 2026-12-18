@@ -5,6 +5,7 @@ import type { PeriodoCobro, PlanSuscripcion } from '../../services/planesService
 import { NIVELES, type Nivel } from './nivelesPlan';
 import { precioDelPeriodo, type CambioPeriodo } from './planesPeriodo';
 import { Particulas } from './Particulas';
+import { formatearPrecioPlan } from '../../utils/perfilUtils';
 
 function textoDescuento(valor: number): string {
   const numero = Number(valor);
@@ -17,14 +18,21 @@ interface PlanCardProps {
   nivel: Nivel;
   periodoActivo: PeriodoCobro;
   cambio: CambioPeriodo | null;
+  comprando: string | null;
+  checkoutDisponible: boolean;
   onElegir: (plan: PlanSuscripcion) => void;
 }
 
-export function PlanCard({ plan, nivel, periodoActivo, cambio, onElegir }: PlanCardProps) {
+export function PlanCard({
+  plan, nivel, periodoActivo, cambio, comprando, checkoutDisponible, onElegir,
+}: PlanCardProps) {
   const { etiqueta, pips } = NIVELES[nivel];
   const descuento = textoDescuento(plan.descuento_anual_pct);
   const cobraAnual = periodoActivo === 'anual';
   const descuentoSaliente = cambio?.de === 'anual' && !cobraAnual;
+  const precio = cobraAnual ? plan.precio_anual : plan.precio;
+  const permitePagar = checkoutDisponible && plan.habilitado &&
+    precio.moneda === 'ARS' && precio.monto !== null && precio.monto > 0;
 
   return (
     <li className="planes-card" data-nivel={nivel}>
@@ -93,13 +101,19 @@ export function PlanCard({ plan, nivel, periodoActivo, cambio, onElegir }: PlanC
       )}
 
       <div className="planes-cta">
-        {plan.habilitado ? (
+        {permitePagar && cobraAnual && (
+          <p className="m-0 mb-2 text-xs">
+            Cobro recurrente de {formatearPrecioPlan(precio, 'anual')}
+          </p>
+        )}
+        {permitePagar ? (
           <button
             type="button"
+            disabled={comprando !== null}
             onClick={() => onElegir(plan)}
             className="planes-btn planes-btn-primary"
           >
-            Elegir {plan.nombre}
+            {comprando === plan.codigo ? 'Abriendo Mercado Pago…' : 'Suscribirme con Mercado Pago'}
           </button>
         ) : (
           <button
