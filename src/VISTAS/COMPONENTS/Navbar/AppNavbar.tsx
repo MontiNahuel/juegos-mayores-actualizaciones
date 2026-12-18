@@ -7,6 +7,7 @@ import {
   logInOutline,
   logOutOutline,
   personOutline,
+  chevronForwardOutline,
 } from "ionicons/icons";
 import { AuthModal } from "../MODALS/AuthModal";
 import { StreakProgressModal } from "../MODALS/StreakProgressModal";
@@ -46,20 +47,24 @@ function NavbarIdentity({
             </span>
           </span>
         </a>
-        <span className="flex-1 pl-[26px] text-[15px] text-menu-copy [overflow-wrap:anywhere] max-md:pl-0">
-          {user ? (
+        <div className="flex min-w-0 flex-1 max-md:justify-end">
+          {user && (
             <Link
               to="/perfil"
               state={{ from: "/menu" }}
-              className="inline-flex items-center gap-1.5 rounded-[6px] text-menu-copy! no-underline underline-offset-4 hover:text-menu-ink! hover:underline"
+              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[10px] bg-[#99dcd1]! px-3 py-1.5 text-sm leading-tight font-extrabold text-[#172433]! no-underline! transition-colors hover:bg-[#b5e9e0]!"
             >
-              ¡Hola, {user.name}!
-              <IonIcon icon={personOutline} aria-hidden="true" />
+              <IonIcon icon={personOutline} className="shrink-0 text-lg" aria-hidden="true" />
+              <span className="flex flex-col gap-0.5">
+                <span className="whitespace-nowrap">Mi perfil</span>
+                <span className="hidden max-w-36 truncate text-xs font-semibold text-[#294c46] lg:block">
+                  {user.name}
+                </span>
+              </span>
+              <IonIcon icon={chevronForwardOutline} className="shrink-0" aria-hidden="true" />
             </Link>
-          ) : (
-            ""
           )}
-        </span>
+        </div>
       </>
     );
 
@@ -211,7 +216,7 @@ export default function AppNavbar({ view, onUsuarioChange }: AppNavbarProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const menu = view.kind === "menu";
-  // El saludo del menú ya abre el perfil; el calendario necesita el icono como entrada propia.
+  // El menú tiene su propio enlace al perfil y el calendario tiene un acceso compacto.
   const puedeVerPerfil =
     session.kind === "authenticated" && view.kind === "calendar";
   const abrirPerfil = () =>
@@ -221,7 +226,7 @@ export default function AppNavbar({ view, onUsuarioChange }: AppNavbarProps) {
     setStreakOpen(false);
     logout();
   };
-  // El menú permite saludo y cuenta; el perfil lleva título junto a la marca; calendario/juego reservan un centro flexible para el título.
+  // El perfil lleva el título junto a la marca; calendario y juego reservan el centro para el título.
   const layoutClass = menu
     ? "menu-nav mx-auto flex min-h-[88px] max-w-[1180px] flex-wrap items-center gap-6 px-9 py-4 text-menu-ink max-md:min-h-[78px] max-md:gap-3.5 max-md:px-5 max-md:py-3 max-[360px]:gap-1.5 max-[360px]:px-3"
     : view.kind === "profile"
@@ -239,7 +244,6 @@ export default function AppNavbar({ view, onUsuarioChange }: AppNavbarProps) {
         <IonToolbar>
           <div className={layoutClass}>
             <NavbarIdentity view={view} user={session.user} />
-            {/* El saludo pertenece solo al menú; el perfil ya lleva su título junto a la marca. */}
             {(view.kind === "calendar" || view.kind === "game") && (
               <div className="min-w-0 text-center [overflow-wrap:anywhere]">
                 <h1 className="m-0! text-[1.375rem]! leading-tight! font-bold! text-menu-ink max-md:text-lg!">
