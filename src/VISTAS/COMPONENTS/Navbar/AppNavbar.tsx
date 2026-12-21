@@ -17,7 +17,7 @@ import { useNavbarSession } from "./useNavbarSession";
 import type { AppNavbarProps, NavbarView, Usuario } from "./navbar.types";
 import "../../MENU/Menu.css";
 
-/** Identidad compartida: marca completa en menú y regreso contextual en las demás pantallas. */
+/** El menú y el perfil comparten la marca y el acceso de cuenta. */
 function NavbarIdentity({
   view,
   user,
@@ -25,75 +25,80 @@ function NavbarIdentity({
   view: NavbarView;
   user: Usuario | null;
 }) {
-  if (view.kind === "menu")
-    return (
+  if (view.kind === "menu" || view.kind === "profile") {
+    const brandClass = "menu-brand flex shrink-0 items-center gap-2.5 text-[17px] leading-[1.2] font-extrabold text-menu-ink! no-underline max-md:gap-2 max-md:text-[15px]";
+    const brand = (
       <>
-        <a
-          href="/"
-          className="menu-brand flex shrink-0 items-center gap-2.5 text-[17px] leading-[1.2] font-extrabold text-menu-ink! no-underline max-md:gap-2 max-md:text-[15px]"
-          aria-label="ASISTODO, inicio"
-        >
-          <img
-            src="/asistodo-logo.svg"
-            alt=""
-            width="40"
-            height="40"
-            className="max-md:size-[34px]"
-          />
-          <span>
-            ASISTODO
-            <span className="mt-1 block text-[13px] leading-[1.2] font-normal text-menu-copy max-md:text-xs max-[360px]:hidden">
-              Mente en juego
-            </span>
+        <img
+          src="/asistodo-logo.svg"
+          alt=""
+          width="40"
+          height="40"
+          className="max-md:size-[34px]"
+        />
+        <span className="flex items-center gap-2.5 max-md:flex-col max-md:items-start max-md:gap-0.5">
+          <span>ASISTODO</span>
+          <span className="h-7 w-px shrink-0 bg-[#364454] max-md:h-px max-md:w-full" aria-hidden="true" />
+          <span className="text-[13px] font-normal whitespace-nowrap text-menu-copy max-md:text-xs">
+            Mente en juego
           </span>
-        </a>
-        <div className="flex min-w-0 flex-1 max-md:justify-end">
-          {user && (
-            <Link
-              to="/perfil"
-              state={{ from: "/menu" }}
-              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[10px] bg-[#99dcd1]! px-3 py-1.5 text-sm leading-tight font-extrabold text-[#172433]! no-underline! transition-colors hover:bg-[#b5e9e0]!"
-            >
-              <IonIcon icon={personOutline} className="shrink-0 text-lg" aria-hidden="true" />
-              <span className="flex flex-col gap-0.5">
-                <span className="whitespace-nowrap">Mi perfil</span>
-                <span className="hidden max-w-36 truncate text-xs font-semibold text-[#294c46] lg:block">
-                  {user.name}
-                </span>
-              </span>
-              <IonIcon icon={chevronForwardOutline} className="shrink-0" aria-hidden="true" />
-            </Link>
-          )}
-        </div>
+        </span>
+      </>
+    );
+    const profileClass = "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[10px] bg-[#99dcd1]! px-3 py-1.5 text-sm leading-tight font-extrabold text-[#172433]! no-underline!";
+    const profile = user && (
+      <>
+        <IonIcon icon={personOutline} className="shrink-0 text-lg" aria-hidden="true" />
+        <span className="flex flex-col gap-0.5">
+          <span className="whitespace-nowrap">Mi perfil</span>
+          <span className="hidden max-w-36 truncate text-xs font-semibold text-[#294c46] lg:block">
+            {user.name}
+          </span>
+        </span>
+        <IonIcon
+          icon={chevronForwardOutline}
+          className={view.kind === "profile" ? "invisible shrink-0" : "shrink-0"}
+          aria-hidden="true"
+        />
       </>
     );
 
-  const esPerfil = view.kind === "profile";
-
-  if (esPerfil)
     return (
-      <div className="flex min-w-0 items-center gap-3">
-        <button
-          type="button"
-          onClick={view.onBack}
-          className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[10px] border-0 bg-transparent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#294c6b]"
-          aria-label="Volver"
-          title="Volver"
-        >
-          <img
-            src="/asistodo-logo.svg"
-            alt="ASISTODO"
-            width="40"
-            height="40"
-            className="max-md:size-[34px]"
-          />
-        </button>
-        <span className="h-7 w-px shrink-0 bg-[#364454]" aria-hidden="true" />
-        <h1 className="m-0! truncate text-[1.375rem]! leading-tight! font-bold! text-menu-ink max-md:text-lg!">
-          {view.title}
-        </h1>
+      <div className="flex flex-1 items-center gap-4 max-md:gap-2.5">
+        {view.kind === "profile" ? (
+          <button
+            type="button"
+            onClick={view.onBack}
+            className={`${brandClass} cursor-pointer border-0 bg-transparent p-0 text-left [font-family:inherit]`}
+            aria-label="ASISTODO, volver"
+            title="Volver"
+          >
+            {brand}
+          </button>
+        ) : (
+          <a href="/" className={brandClass} aria-label="ASISTODO, inicio">
+            {brand}
+          </a>
+        )}
+        {profile && (
+          <>
+            <span className="h-7 w-px shrink-0 bg-[#364454]" aria-hidden="true" />
+            {view.kind === "profile" ? (
+              <span className={profileClass} aria-current="page">{profile}</span>
+            ) : (
+              <Link
+                to="/perfil"
+                state={{ from: "/menu" }}
+                className={`${profileClass} transition-colors hover:bg-[#b5e9e0]!`}
+              >
+                {profile}
+              </Link>
+            )}
+          </>
+        )}
       </div>
     );
+  }
 
   // El consumidor decide el destino; la navbar no altera por su cuenta el historial.
   return (
@@ -215,7 +220,7 @@ export default function AppNavbar({ view, onUsuarioChange }: AppNavbarProps) {
   const [streakOpen, setStreakOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const menu = view.kind === "menu";
+  const showSession = view.kind === "menu" || view.kind === "profile";
   // El menú tiene su propio enlace al perfil y el calendario tiene un acceso compacto.
   const puedeVerPerfil =
     session.kind === "authenticated" && view.kind === "calendar";
@@ -226,12 +231,9 @@ export default function AppNavbar({ view, onUsuarioChange }: AppNavbarProps) {
     setStreakOpen(false);
     logout();
   };
-  // El perfil lleva el título junto a la marca; calendario y juego reservan el centro para el título.
-  const layoutClass = menu
+  const layoutClass = showSession
     ? "menu-nav mx-auto flex min-h-[88px] max-w-[1180px] flex-wrap items-center gap-6 px-9 py-4 text-menu-ink max-md:min-h-[78px] max-md:gap-3.5 max-md:px-5 max-md:py-3 max-[360px]:gap-1.5 max-[360px]:px-3"
-    : view.kind === "profile"
-      ? "menu-nav mx-auto grid min-h-[88px] w-full max-w-[1180px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-9 py-4 text-menu-ink max-md:min-h-[78px] max-md:gap-2 max-md:px-3 max-md:py-3"
-      : "menu-nav mx-auto grid min-h-[88px] w-full max-w-[1180px] grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 px-9 py-4 text-menu-ink max-md:min-h-[78px] max-md:gap-2 max-md:px-3 max-md:py-3";
+    : "menu-nav mx-auto grid min-h-[88px] w-full max-w-[1180px] grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 px-9 py-4 text-menu-ink max-md:min-h-[78px] max-md:gap-2 max-md:px-3 max-md:py-3";
 
   return (
     <>
@@ -277,7 +279,7 @@ export default function AppNavbar({ view, onUsuarioChange }: AppNavbarProps) {
               </div>
             ) : (
               <NavbarAccount
-                showSession={menu || view.kind === "profile"}
+                showSession={showSession}
                 user={session.user}
                 racha={economy.racha ?? 0}
                 points={economy.puntos}

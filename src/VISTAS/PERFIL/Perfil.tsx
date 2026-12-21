@@ -66,7 +66,7 @@ const Perfil = () => {
 
   return (
     <IonPage>
-      <AppNavbar view={{ kind: 'profile', title: 'Mi perfil', onBack: volver }} />
+      <AppNavbar view={{ kind: 'profile', onBack: volver }} />
       <IonContent className="menu-content">
         <main className="menu-shell menu-theme box-border mx-auto max-w-[1180px] px-9 pt-9 pb-[max(calc(env(safe-area-inset-bottom,0px)+28px),56px)] text-menu-ink max-md:px-5 max-md:pt-6">
           {!isAuthenticated ? (
