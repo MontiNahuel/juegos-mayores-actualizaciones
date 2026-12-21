@@ -1,106 +1,104 @@
-/* Evolución mensual: curva de medallas de la ventana con récord y promedio. */
+import { useState } from 'react';
 import {
-  curva,
-  formatearMes,
-  nombreMesCorto,
-  type SerieProgreso,
+  formatearFechaCorta, formatearMes, nombreMesCorto, numeroProgreso, type ResultadoMes,
 } from '../../utils/perfilUtils';
 
+const MARCAS = [0, 25, 50, 75, 100];
+
 interface EvolucionChartProps {
-  serie: SerieProgreso;
+  serie: ResultadoMes[];
   actual: string;
+  hasta: string;
 }
 
-export function EvolucionChart({ serie, actual }: EvolucionChartProps) {
-  const trazo = curva(serie.puntos);
-  const primero = serie.puntos[0];
-  const ultimo = serie.puntos[serie.puntos.length - 1];
-  const detalle = serie.puntos
-    .map((punto) => `${formatearMes(punto.mes)} ${punto.total}`)
-    .join(', ');
-  const referencias = [
-    { etiqueta: `Récord ${serie.record}`, valor: serie.record },
-    { etiqueta: `Promedio ${serie.promedio}`, valor: serie.promedio },
-  ];
-  const posicion = (valor: number) => `${(valor / serie.escala) * 100}%`;
+export function EvolucionChart({ serie, actual, hasta }: EvolucionChartProps) {
+  const [mesElegido, setMesElegido] = useState<string>();
+  const elegido = serie.find((punto) => punto.mes === mesElegido)
+    ?? [...serie].reverse().find((punto) => punto.total > 0)
+    ?? serie[serie.length - 1];
+  const posicion = (indice: number) => ((indice + 0.5) / serie.length) * 100;
+  const tieneDatos = serie.some((punto) => punto.total > 0);
+
+  if (!tieneDatos) {
+    return (
+      <p className="m-0 rounded-xl border border-[#52647b] px-4 py-8 text-center text-menu-copy">
+        Todavía no hay resultados calificados en estos seis meses. Cuando termines un desafío,
+        vas a ver tu resultado en el gráfico.
+      </p>
+    );
+  }
 
   return (
-    <>
-      <div
-        role="img"
-        aria-label={`Medallas por mes: ${detalle}. Promedio ${serie.promedio}, récord ${serie.record}.`}
-        className="relative h-[136px] max-[720px]:h-[118px]"
-      >
-        {referencias.map((referencia) => (
-          <span
-            key={referencia.etiqueta}
-            className="absolute left-0 w-[70px] pr-1.5 text-right text-[10px] font-bold whitespace-nowrap text-menu-copy tabular-nums"
-            style={{ bottom: `calc(${posicion(referencia.valor)} + 3px)` }}
-          >
-            {referencia.etiqueta}
-          </span>
+    <figure className="m-0">
+      <figcaption className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm text-menu-copy">
+        <span className="font-bold text-menu-ink">Resultados con S o A</span>
+        <span className="flex items-center gap-2">
+          <span className="size-2.5 rounded-full border-2 border-[#99dcd1]" aria-hidden="true" />
+          Mes en curso
+        </span>
+      </figcaption>
+      <div className="relative ml-12 h-40 sm:h-56" aria-hidden="true">
+        {MARCAS.map((marca) => (
+          <div key={marca} className="absolute inset-x-0 border-t border-[#52647b]/80" style={{ bottom: `${marca}%` }}>
+            <span className="absolute right-full mr-2 -translate-y-1/2 text-sm whitespace-nowrap text-menu-copy tabular-nums">
+              {marca}%
+            </span>
+          </div>
         ))}
-
-        <div className="absolute inset-y-0 left-[76px] right-0 border-b border-[#3d4f65]">
-          {referencias.map((referencia) => (
-            <div
-              key={`barra-${referencia.etiqueta}`}
-              className="absolute right-0 left-0 border-t border-dashed border-[#5b6d84]"
-              style={{ bottom: posicion(referencia.valor) }}
-            />
-          ))}
-
-          <svg
-            className="absolute inset-0 size-full overflow-visible"
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <path
-              className="fill-[#8bd9cc]/14"
-              d={`${trazo} L ${ultimo.x} 100 L ${primero.x} 100 Z`}
-            />
-            <path
-              className="fill-none stroke-[#8bd9cc]"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              vectorEffect="non-scaling-stroke"
-              d={trazo}
-            />
-          </svg>
-
-          {serie.puntos.map((punto) => (
-            <span
-              key={punto.mes}
-              aria-hidden="true"
-              className="absolute size-[9px] -translate-x-1/2 translate-y-1/2 rounded-full bg-[#8bd9cc] shadow-[0_0_0_2px_#2a394c]"
-              style={{ left: `${punto.x}%`, bottom: `${100 - punto.y}%` }}
-            />
-          ))}
-          <span
-            aria-hidden="true"
-            className="absolute -translate-x-1/2 text-xs font-black text-[#8bd9cc] tabular-nums"
-            style={{ left: `${ultimo.x}%`, bottom: `calc(${100 - ultimo.y}% + 8px)` }}
-          >
-            {ultimo.total}
-          </span>
-        </div>
-      </div>
-
-      <div className="relative mt-1.5 ml-[76px] h-[17px]" aria-hidden="true">
-        {serie.puntos.map((punto) => (
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
+          {serie.map((punto, indice) => {
+            const anterior = serie[indice - 1];
+            if (anterior?.porcentaje == null || punto.porcentaje == null) return null;
+            return (
+              <line
+                key={punto.mes}
+                x1={posicion(indice - 1)}
+                x2={posicion(indice)}
+                y1={100 - anterior.porcentaje}
+                y2={100 - punto.porcentaje}
+                className="stroke-[#99dcd1]"
+                strokeWidth="2"
+                strokeDasharray={punto.mes === actual ? '5 5' : undefined}
+                vectorEffect="non-scaling-stroke"
+              />
+            );
+          })}
+        </svg>
+        {serie.map((punto, indice) => punto.porcentaje !== null && (
           <span
             key={punto.mes}
-            className={`absolute -translate-x-1/2 text-[10.5px] font-bold whitespace-nowrap capitalize max-[720px]:text-[9.5px] ${
-              punto.mes === actual ? 'text-[#8bd9cc]' : 'text-menu-copy'
-            }`}
-            style={{ left: `${punto.x}%` }}
-          >
-            {nombreMesCorto(punto.mes)}
-          </span>
+            className={`absolute size-3 -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-[#99dcd1] ${punto.mes === actual ? 'bg-menu-panel' : 'bg-[#99dcd1]'} ${punto.mes === elegido.mes ? 'outline-2 outline-offset-2 outline-[#99dcd1]' : ''}`}
+            style={{ left: `${posicion(indice)}%`, bottom: `${punto.porcentaje}%` }}
+          />
         ))}
       </div>
-    </>
+      <div
+        className="mt-2 ml-12 grid"
+        style={{ gridTemplateColumns: `repeat(${serie.length}, minmax(0, 1fr))` }}
+        role="group"
+        aria-label="Consultar resultados por mes"
+      >
+        {serie.map((punto) => (
+          <button
+            key={punto.mes}
+            type="button"
+            aria-label={`${formatearMes(punto.mes)}${punto.mes === actual ? ', en curso' : ''}`}
+            aria-pressed={punto.mes === elegido.mes}
+            onClick={() => setMesElegido(punto.mes)}
+            className={`min-h-11 cursor-pointer rounded-lg px-0.5 text-sm font-bold whitespace-nowrap capitalize ${punto.mes === elegido.mes ? 'bg-[#99dcd1]/15 text-[#99dcd1]' : 'text-menu-copy hover:bg-white/5'}`}
+          >
+            {nombreMesCorto(punto.mes)}
+          </button>
+        ))}
+      </div>
+      <p className="mt-3 mb-0 border-t border-[#52647b] pt-3 text-sm leading-relaxed text-menu-copy" aria-live="polite">
+        <strong className="font-bold text-menu-ink">{formatearMes(elegido.mes)}</strong>
+        {elegido.mes === actual && ` (hasta el ${formatearFechaCorta(hasta)})`}
+        {' · '}
+        {elegido.porcentaje === null
+          ? 'Sin resultados calificados'
+          : `${numeroProgreso.format(elegido.altas)} de ${numeroProgreso.format(elegido.total)} resultados con S o A (${numeroProgreso.format(elegido.porcentaje)} %)`}
+      </p>
+    </figure>
   );
 }

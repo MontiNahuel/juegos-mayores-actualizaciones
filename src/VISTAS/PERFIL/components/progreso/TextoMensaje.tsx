@@ -7,7 +7,7 @@ interface TextoMensajeProps {
 
 export function TextoMensaje({ partes }: TextoMensajeProps) {
   return (
-    <p className="m-0 text-[11.5px] leading-4 text-menu-copy">
+    <p className="m-0 text-sm leading-relaxed text-menu-copy">
       {partes.map((parte, indice) =>
         parte.fuerte ? (
           <b key={indice} className="font-extrabold text-menu-ink">

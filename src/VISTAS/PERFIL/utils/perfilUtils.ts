@@ -290,15 +290,6 @@ export function totalMedallasContadas(medallas: MedallasPorCalificacion): number
   );
 }
 
-function totalContadoDelMes(
-  juegos: Record<string, MedallasPorCalificacion> | undefined,
-): number {
-  return Object.values(juegos ?? {}).reduce(
-    (total, medallas) => total + totalMedallasContadas(medallas),
-    0,
-  );
-}
-
 /** Demanda dominante de cada juego diario: un eje por juego, sin agrupar. */
 export const EJES_PRACTICA = [
   { etiqueta: 'Deducción verbal', juego: 'wordle' },
@@ -311,15 +302,12 @@ export interface EjePractica {
   etiqueta: string;
   juego: string;
   total: number;
-  /** Posición sobre el radio del radar, con la escala común del año. */
-  fraccion: number;
 }
 
 export interface PracticaAnual {
   ejes: EjePractica[];
   total: number;
   record: number;
-  escala: number;
 }
 
 /** Medallas del año por juego, con una escala común para comparar los ejes. */
@@ -340,13 +328,7 @@ export function practicaAnual(
   }));
   const total = totales.reduce((suma, eje) => suma + eje.total, 0);
   const record = Math.max(0, ...totales.map((eje) => eje.total));
-  const escala = Math.max(5, Math.ceil((record * 1.22) / 5) * 5);
-  return {
-    ejes: totales.map((eje) => ({ ...eje, fraccion: eje.total / escala })),
-    total,
-    record,
-    escala,
-  };
+  return { ejes: totales, total, record };
 }
 
 /* Motivos de los consejos: una lectura breve del progreso atada a cada situación. */
@@ -357,19 +339,6 @@ const MEDALLAS_PARA_EJE = 8;
 const VECES_PARA_DESEQUILIBRIO = 2;
 const DIFERENCIA_PARA_MEJORA = 3;
 const DIAS_MINIMOS_DE_RACHA = 3;
-
-function nombreMes(mes: string): string {
-  const [anio, numeroMes] = mes.split('-').map(Number);
-  if (!anio || !numeroMes) return mes;
-  return new Intl.DateTimeFormat('es-AR', { month: 'long' }).format(
-    new Date(anio, numeroMes - 1, 1),
-  );
-}
-
-function totalDelMes(meses: MedallasMes[] | undefined, mes: string): number | null {
-  const bloque = (meses ?? []).find((item) => item.mes === mes);
-  return bloque ? totalContadoDelMes(bloque.juegos) : null;
-}
 
 function motivoEjeDesequilibrado(
   meses: MedallasMes[] | undefined,
@@ -386,18 +355,14 @@ function motivoEjeDesequilibrado(
   return `Este año practicaste ${maximo.etiqueta} ${veces}× más que ${minimo.etiqueta}.`;
 }
 
-/** El mes en curso es parcial: solo se compara cuando ya supera al anterior cerrado. */
 function motivoMesEnMejora(
   meses: MedallasMes[] | undefined,
   actual: string,
 ): string | undefined {
-  const previo = mesAnterior(actual);
-  const totalActual = totalDelMes(meses, actual);
-  const totalPrevio = totalDelMes(meses, previo);
-  if (totalActual === null || totalPrevio === null || totalActual === 0) return undefined;
-  const diferencia = totalActual - totalPrevio;
-  if (diferencia < DIFERENCIA_PARA_MEJORA) return undefined;
-  return `${nombreMes(actual).replace(/^./, (letra) => letra.toUpperCase())} suma ${totalActual} medallas: +${diferencia} respecto de ${nombreMes(previo)}.`;
+  const comparacion = compararEvolucion(construirEvolucion(meses, actual), actual);
+  if (!comparacion || comparacion.diferencia < DIFERENCIA_PARA_MEJORA) return undefined;
+  const { anterior, reciente, diferencia } = comparacion;
+  return `La proporción de resultados con S o A subió ${numeroProgreso.format(diferencia)} puntos porcentuales entre ${formatearMes(anterior.mes)} y ${formatearMes(reciente.mes)}.`;
 }
 
 function motivoRachaReanudada(
@@ -451,40 +416,6 @@ export function motivosDeConsejos(
   );
   if (rachaTexto) motivos.racha_reanudada = rachaTexto;
   return motivos;
-}
-
-export interface PuntoRadar {
-  x: number;
-  y: number;
-}
-
-const RADAR = { centroX: 160, centroY: 80, radio: 54 } as const;
-const DIRECCIONES_RADAR = [
-  { x: 0, y: -1 },
-  { x: 1, y: 0 },
-  { x: 0, y: 1 },
-  { x: -1, y: 0 },
-] as const;
-
-/** Vértices del rombo de práctica: arriba, derecha, abajo e izquierda. */
-export function puntosRadar(ejes: EjePractica[]): PuntoRadar[] {
-  const redondear = (valor: number) => Math.round(valor * 10) / 10;
-  return ejes.map((eje, indice) => {
-    const direccion = DIRECCIONES_RADAR[indice % DIRECCIONES_RADAR.length];
-    const radio = RADAR.radio * Math.min(1, eje.fraccion);
-    return {
-      x: redondear(RADAR.centroX + direccion.x * radio),
-      y: redondear(RADAR.centroY + direccion.y * radio),
-    };
-  });
-}
-
-/** Días que faltan para cerrar el mes de `hasta`, incluido el último día. */
-export function diasRestantesMes(hasta: string): number {
-  const fecha = parsearFecha(hasta);
-  if (!fecha) return 0;
-  const ultimoDia = new Date(fecha.getFullYear(), fecha.getMonth() + 1, 0).getDate();
-  return Math.max(0, ultimoDia - fecha.getDate());
 }
 
 export interface TramoMensaje {
@@ -567,55 +498,6 @@ export function mensajePractica(practica: PracticaAnual): TramoMensaje[] {
   ];
 }
 
-function tramoDiasRestantes(dias: number): TramoMensaje[] {
-  return [
-    { texto: ' Quedan ' },
-    { texto: String(dias), fuerte: true },
-    { texto: ' días para remontarlo.' },
-  ];
-}
-
-/** Comparación del mes en curso contra el mes anterior, con días restantes. */
-export function mensajeEvolucion(
-  serie: SerieProgreso,
-  hasta: string,
-): TramoMensaje[] {
-  const total = serie.totales[serie.totales.length - 1] ?? 0;
-  const previo = serie.totales[serie.totales.length - 2] ?? 0;
-  const mesActual = formatearMes(serie.ventana[serie.ventana.length - 1]).split(' de ')[0];
-  const mesPrevio = formatearMes(serie.anterior).split(' de ')[0].toLowerCase();
-  const dias = diasRestantesMes(hasta);
-
-  if (total === 0 && previo === 0) {
-    return [{ texto: `${mesActual} todavía no suma medallas; ${mesPrevio} tampoco.` }];
-  }
-  if (previo === 0) {
-    return [
-      { texto: `${mesActual} suma ` },
-      { texto: String(total), fuerte: true },
-      { texto: ` medallas; ${mesPrevio} cerró sin medallas.` },
-    ];
-  }
-  if (total === 0) {
-    return [
-      { texto: `${mesActual} todavía no suma medallas; ${mesPrevio} cerró con ` },
-      { texto: String(previo), fuerte: true },
-      { texto: '.' },
-      ...(dias > 0 ? tramoDiasRestantes(dias) : []),
-    ];
-  }
-
-  const partes: TramoMensaje[] = [
-    { texto: `${mesActual} ${total > previo ? 'suma' : 'lleva'} ` },
-    { texto: String(total), fuerte: true },
-    { texto: ` medallas; ${mesPrevio} cerró con ` },
-    { texto: String(previo), fuerte: true },
-    { texto: '.' },
-  ];
-  if (total < previo && dias > 0) partes.push(...tramoDiasRestantes(dias));
-  return partes;
-}
-
 export function mesesVentana(mes: string, cantidad: number): string[] {
   const [anio, numero] = mes.split('-').map(Number);
   if (!anio || !numero) return [mes];
@@ -630,89 +512,47 @@ export function mesesVentana(mes: string, cantidad: number): string[] {
   });
 }
 
-export function mesAnterior(mes: string): string {
-  const [anio, numero] = mes.split('-').map(Number);
-  if (!anio || !numero) return mes;
-  const fecha = new Date(anio, numero - 2, 1);
-  return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}`;
-}
-
 export function nombreMesCorto(mes: string): string {
   const [anio, numero] = mes.split('-').map(Number);
   if (!anio || !numero) return mes;
   return new Intl.DateTimeFormat('es-AR', { month: 'short' })
     .format(new Date(anio, numero - 1, 1))
-    .replace('.', '');
+    .replace('.', '')
+    .slice(0, 3);
 }
 
-export interface PuntoProgreso {
-  x: number;
-  y: number;
+export interface ResultadoMes {
   mes: string;
   total: number;
+  altas: number;
+  porcentaje: number | null;
 }
 
-export interface SerieProgreso {
-  ventana: string[];
-  totales: number[];
-  record: number;
-  promedio: number;
-  escala: number;
-  puntos: PuntoProgreso[];
-  totalAnio: number;
-  anio: string;
-  anterior: string;
-  diferencia: number;
-}
+export const numeroProgreso = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 });
 
-/** Serie de los últimos meses (S–C), con total del año y comparación mensual. */
-export function construirProgreso(
+export function construirEvolucion(
   meses: MedallasMes[] | undefined,
   actual: string,
-  cantidad = 6,
-): SerieProgreso {
-  const porMes = new Map((meses ?? []).map((bloque) => [bloque.mes, bloque.juegos]));
-  const ventana = mesesVentana(actual, cantidad);
-  const totales = ventana.map((mes) => totalContadoDelMes(porMes.get(mes)));
-  const record = Math.max(0, ...totales);
-  const promedio = Math.round(
-    totales.reduce((suma, total) => suma + total, 0) / Math.max(1, totales.length),
-  );
-  const escala = Math.max(5, Math.ceil((record * 1.22) / 5) * 5);
-  const anio = actual.slice(0, 4);
-  const totalAnio = (meses ?? [])
-    .filter((bloque) => bloque.mes.startsWith(`${anio}-`))
-    .reduce((suma, bloque) => suma + totalContadoDelMes(bloque.juegos), 0);
-  const puntos = ventana.map((mes, indice) => ({
-    x: 6 + (indice * 88) / Math.max(1, ventana.length - 1),
-    y: 100 - (totales[indice] / escala) * 100,
-    mes,
-    total: totales[indice],
-  }));
-  const anterior = mesAnterior(actual);
-  const diferencia =
-    totales[totales.length - 1] - (totales[totales.length - 2] ?? 0);
+  juego = '',
+): ResultadoMes[] {
+  const porMes = new Map(meses?.map((bloque) => [bloque.mes, bloque.juegos]));
 
-  return {
-    ventana,
-    totales,
-    record,
-    promedio,
-    escala,
-    puntos,
-    totalAnio,
-    anio,
-    anterior,
-    diferencia,
-  };
+  return mesesVentana(actual, 6).map((mes) => {
+    const juegos = porMes.get(mes) ?? {};
+    const conteos = sumarMedallas(juego ? [juegos[juego]] : Object.values(juegos));
+    const total = totalMedallas(conteos);
+    const altas = conteos.S + conteos.A;
+    return { mes, total, altas, porcentaje: total > 0 ? (altas / total) * 100 : null };
+  });
 }
 
-/** Curva suave con puntos de control horizontales sobre la serie. */
-export function curva(puntos: PuntoProgreso[]): string {
-  return puntos.reduce((trazo, punto, indice) => {
-    if (indice === 0) return `M ${punto.x} ${punto.y}`;
-    const previo = puntos[indice - 1];
-    const medio = (previo.x + punto.x) / 2;
-    return `${trazo} C ${medio} ${previo.y} ${medio} ${punto.y} ${punto.x} ${punto.y}`;
-  }, '');
+/** Usa los dos meses cerrados con resultados más recientes de la misma ventana del gráfico. */
+export function compararEvolucion(serie: ResultadoMes[], actual: string) {
+  const [anterior, reciente] = serie.filter(
+    (punto): punto is ResultadoMes & { porcentaje: number } =>
+      punto.mes < actual && punto.porcentaje !== null,
+  ).slice(-2);
+  if (!anterior || !reciente) return null;
+  const diferencia = Number((reciente.porcentaje - anterior.porcentaje).toFixed(1));
+  return { anterior, reciente, diferencia };
 }

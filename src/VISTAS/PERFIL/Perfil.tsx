@@ -10,7 +10,7 @@ import { PanelCargando } from './components/PanelCargando';
 import { PanelError } from './components/PanelError';
 import { PerfilHeader } from './components/PerfilHeader';
 import { PerfilInvitado } from './components/PerfilInvitado';
-import { ResumenTarjetas } from './components/ResumenTarjetas';
+import { ResumenTarjetas, SuscripcionPerfil } from './components/ResumenTarjetas';
 import { ConsejosCarrusel } from './components/consejos/ConsejosCarrusel';
 import { usePerfilResumen } from './hooks/usePerfilResumen';
 import { MedallasSection } from './components/medallas/MedallasSection';
@@ -73,11 +73,12 @@ const Perfil = () => {
             <PerfilInvitado onVolver={() => navigate('/menu')} />
           ) : (
             <>
-              <PerfilHeader
-                usuario={usuario}
+              <PerfilHeader usuario={usuario} />
+              <SuscripcionPerfil
                 esPremium={esPremium}
-                mesActual={resumen?.periodo.mes}
-                onAbrirPlanes={abrirPlanes}
+                isLoading={isLoading}
+                diasDesbloqueados={diasDesbloqueados.length}
+                onMejorar={abrirPlanes}
               />
 
               {regresoDeMercadoPago && (
@@ -100,44 +101,42 @@ const Perfil = () => {
                 </div>
               )}
 
-              <ResumenTarjetas
-                racha={racha}
-                rachaHoyIngresada={rachaHoyIngresada}
-                puntos={puntos}
-                isLoading={isLoading}
-                esPremium={esPremium}
-                diasDesbloqueados={diasDesbloqueados}
-                onMejorar={abrirPlanes}
-              />
-
               {error && <PanelError cargando={cargando} onReintentar={() => void recargar()} />}
 
               {!resumen && !error && (cargando || isLoading) && <PanelCargando />}
 
               {resumen && (
+                <ProgresoPanel
+                  meses={resumen.meses}
+                  actual={resumen.periodo.mes}
+                  hasta={resumen.periodo.hasta}
+                />
+              )}
+
+              <ResumenTarjetas
+                racha={racha}
+                rachaHoyIngresada={rachaHoyIngresada}
+                puntos={puntos}
+                isLoading={isLoading}
+              />
+              <ConstanciaSection
+                resumen={resumen}
+                racha={racha}
+                rachaTramosDiarios={rachaTramosDiarios}
+              />
+              {resumen && (
                 <>
-                  <div className="mt-9">
-                    <ProgresoPanel
-                      meses={resumen.meses}
-                      actual={resumen.periodo.mes}
-                      hasta={resumen.periodo.hasta}
-                    />
-                  </div>
-                  <ConsejosCarrusel consejos={resumen.consejos} motivos={motivos} />
                   <MedallasSection
                     meses={resumen.meses}
                     historico={resumen.medallas.historico}
                     rendimiento={resumen.rendimiento}
                     actual={resumen.periodo.mes}
                   />
+                  <div className="mt-8">
+                    <ConsejosCarrusel consejos={resumen.consejos} motivos={motivos} />
+                  </div>
                 </>
               )}
-
-              <ConstanciaSection
-                resumen={resumen}
-                racha={racha}
-                rachaTramosDiarios={rachaTramosDiarios}
-              />
             </>
           )}
         </main>

@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import type { TramoPuntosDiarios } from '../../../utils/rachaUtils';
 import { ActividadHeatmap } from './actividad/ActividadHeatmap';
 import type { PerfilResumen } from '../services/perfilService';
-import { proximoHitoDeRacha, progresoDeRacha } from '../utils/perfilUtils';
+import { proximoHitoDeRacha } from '../utils/perfilUtils';
 import { COPIA_SECCION, PANEL, TITULO_SECCION } from './paneles';
 
 interface ConstanciaSectionProps {
@@ -21,62 +21,68 @@ export function ConstanciaSection({
     () => rachaTramosDiarios.map((tramo) => ({ dias: tramo.dias, valor: tramo.puntos })),
     [rachaTramosDiarios],
   );
-  const { siguiente, avance } = useMemo(() => progresoDeRacha(racha, tramos), [racha, tramos]);
-  const resumenRacha = proximoHitoDeRacha(racha, tramos);
+  const { siguiente, alcanzados, total } = proximoHitoDeRacha(racha, tramos);
+  const diasRestantes = siguiente ? siguiente.dias - racha : 0;
+
+  if (!resumen && total === 0) return null;
 
   return (
     <section className="mt-9" aria-labelledby="perfil-constancia">
       <h2 id="perfil-constancia" className={TITULO_SECCION}>
         Constancia
       </h2>
-      <p className={COPIA_SECCION}>
-        Los días que jugaste y cuántos desafíos completaste, en el último mes.
-      </p>
-      <div className="mt-5 grid grid-cols-[minmax(0,1fr)_320px] gap-5 max-[900px]:grid-cols-1">
-        <div className={PANEL}>
-          {resumen ? (
-            <ActividadHeatmap
-              desde={resumen.periodo.desde}
-              hasta={resumen.periodo.hasta}
-              actividad={resumen.actividad}
-              completadasPorDia={resumen.completadas_por_dia}
-            />
-          ) : (
-            <div className="h-24 animate-pulse rounded-xl bg-[#34465b]" aria-hidden="true" />
-          )}
-        </div>
-        <div className={`${PANEL} flex flex-col`}>
-          <span className="text-sm text-menu-copy">Próximo hito de racha</span>
-          {siguiente ? (
-            <>
-              <strong className="mt-1 text-xl leading-tight font-bold">{siguiente.dias} días</strong>
-              <span className="mt-1 text-sm leading-snug text-menu-copy">
-                Te faltan {Math.max(0, siguiente.dias - racha)} para ganar{' '}
-                {siguiente.valor} puntos por día.
-              </span>
-              <div
-                className="mt-4 h-2 overflow-hidden rounded-full bg-[#34465b]"
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(avance * 100)}
-                aria-label="Avance hacia el próximo hito de racha"
-              >
+      {resumen && (
+        <p className={COPIA_SECCION}>Tus visitas y desafíos completados día a día.</p>
+      )}
+      <div className={`${PANEL} mt-4 grid gap-6 ${resumen && total > 0 ? 'lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.5fr)]' : ''}`}>
+        {resumen && (
+          <ActividadHeatmap
+            desde={resumen.periodo.desde}
+            hasta={resumen.periodo.hasta}
+            actividad={resumen.actividad}
+            completadasPorDia={resumen.completadas_por_dia}
+          />
+        )}
+        {total > 0 && (
+          <section
+            className={`min-w-0 ${resumen ? 'border-t border-[#52647b] pt-5 lg:border-t-0 lg:border-l lg:pt-1 lg:pl-6' : ''}`}
+            aria-labelledby="perfil-hito"
+          >
+            <h3 id="perfil-hito" className="m-0! text-lg! font-bold!">Meta de racha</h3>
+            {siguiente ? (
+              <>
+                <p className="mt-2 mb-0 text-lg font-bold tabular-nums">
+                  {racha} de {siguiente.dias} días seguidos
+                </p>
                 <div
-                  className="h-full rounded-full bg-[#edd499] transition-[width] duration-500"
-                  style={{ width: `${Math.round(avance * 100)}%` }}
-                />
-              </div>
-            </>
-          ) : (
-            <strong className="mt-1 text-xl leading-tight font-bold">
-              ¡Todos los hitos alcanzados!
-            </strong>
-          )}
-          <span className="mt-auto pt-4 text-sm leading-snug text-menu-copy">
-            {resumenRacha.alcanzados} de {resumenRacha.total} hitos completados.
-          </span>
-        </div>
+                  className="mt-2 h-2 overflow-hidden rounded-full bg-[#34465b]"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={siguiente.dias}
+                  aria-valuenow={racha}
+                  aria-valuetext={`${racha} de ${siguiente.dias} días seguidos`}
+                  aria-labelledby="perfil-hito"
+                >
+                  <div
+                    className="h-full rounded-full bg-[#edd499]"
+                    style={{ width: `${(racha / siguiente.dias) * 100}%` }}
+                  />
+                </div>
+                <p className="mt-3 mb-0 text-sm leading-normal text-menu-copy">
+                  {diasRestantes === 1 ? 'Te falta 1 día' : `Te faltan ${diasRestantes} días`} para ganar{' '}
+                  <strong className="text-menu-ink">{siguiente.valor} puntos por día</strong>.
+                </p>
+                <p className="mt-4 mb-0 text-sm leading-normal text-menu-copy">
+                  {alcanzados} de {total} hitos alcanzados con tu racha actual.
+                </p>
+              </>
+            ) : (
+              <p className="mt-2 mb-0 text-base font-bold">
+                Alcanzaste los {total} hitos con tu racha actual.
+              </p>
+            )}
+          </section>
+        )}
       </div>
     </section>
   );
