@@ -12,7 +12,7 @@ export function PanelError({ cargando, onReintentar }: PanelErrorProps) {
   return (
     <div className={`${PANEL} mt-9 flex flex-wrap items-center justify-between gap-4`}>
       <p className="m-0 text-base leading-normal text-menu-copy">
-        No pudimos cargar tu historial de juego. Revisá la conexión e intentá de nuevo.
+        No pudimos cargar tus medallas. Revisá la conexión e intentá de nuevo.
       </p>
       <button
         type="button"

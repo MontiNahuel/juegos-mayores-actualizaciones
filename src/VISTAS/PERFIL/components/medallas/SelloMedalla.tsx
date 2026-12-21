@@ -37,8 +37,8 @@ export function SelloMedalla({ calificacion, cantidad }: SelloMedallaProps) {
   return (
     <li
       aria-label={etiqueta}
-      className={`relative block h-[60px] min-w-0 flex-1 overflow-hidden rounded-xl border px-2.5 py-2.5 tabular-nums max-[520px]:h-[58px] max-[520px]:px-1.5 max-[520px]:py-1.5 ${
-        cantidad === 0 ? 'border-[#52647b] text-menu-copy' : COLOR_SELLO[calificacion]
+      className={`relative block h-[60px] min-w-0 flex-1 overflow-hidden rounded-xl border px-2.5 py-2.5 tabular-nums max-[520px]:h-[58px] max-[520px]:px-1.5 max-[520px]:py-1.5 ${COLOR_SELLO[calificacion]} ${
+        cantidad === 0 ? 'opacity-40' : ''
       }`}
     >
       <span
