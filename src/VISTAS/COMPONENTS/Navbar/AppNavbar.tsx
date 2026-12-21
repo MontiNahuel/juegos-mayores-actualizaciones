@@ -16,7 +16,7 @@ import { useNavbarSession } from "./useNavbarSession";
 import type { AppNavbarProps, NavbarView, Usuario } from "./navbar.types";
 import "../../MENU/Menu.css";
 
-/** Identidad compartida: marca completa en menú y regreso contextual en las demás pantallas. */
+/** Identidad compartida: marca completa en menú y perfil, logo compacto en calendario y juego. */
 function NavbarIdentity({
   view,
   user,
@@ -24,71 +24,66 @@ function NavbarIdentity({
   view: NavbarView;
   user: Usuario | null;
 }) {
-  if (view.kind === "menu")
-    return (
+  if (view.kind === "menu" || view.kind === "profile") {
+    const brandClass =
+      "menu-brand flex min-h-11 shrink-0 cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent p-0 text-left text-[17px] leading-[1.2] font-extrabold text-menu-ink! no-underline max-md:gap-2 max-md:text-[15px]";
+    const brand = (
       <>
-        <a
-          href="/"
-          className="menu-brand flex shrink-0 items-center gap-2.5 text-[17px] leading-[1.2] font-extrabold text-menu-ink! no-underline max-md:gap-2 max-md:text-[15px]"
-          aria-label="ASISTODO, inicio"
-        >
-          <img
-            src="/asistodo-logo.svg"
-            alt=""
-            width="40"
-            height="40"
-            className="max-md:size-[34px]"
-          />
-          <span>
-            ASISTODO
-            <span className="mt-1 block text-[13px] leading-[1.2] font-normal text-menu-copy max-md:text-xs max-[360px]:hidden">
-              Mente en juego
-            </span>
+        <img
+          src="/asistodo-logo.svg"
+          alt=""
+          width="40"
+          height="40"
+          className="max-md:size-[34px]"
+        />
+        <span>
+          ASISTODO
+          <span className="mt-1 block border-t border-[#526176] pt-1 text-[13px] leading-[1.2] font-normal text-menu-copy max-md:text-xs">
+            Mente en juego
           </span>
-        </a>
-        <span className="flex-1 pl-[26px] text-[15px] text-menu-copy [overflow-wrap:anywhere] max-md:pl-0">
-          {user ? (
-            <Link
-              to="/perfil"
-              state={{ from: "/menu" }}
-              className="inline-flex items-center gap-1.5 rounded-[6px] text-menu-copy! no-underline underline-offset-4 hover:text-menu-ink! hover:underline"
-            >
-              ¡Hola, {user.name}!
-              <IonIcon icon={personOutline} aria-hidden="true" />
-            </Link>
-          ) : (
-            ""
-          )}
         </span>
       </>
     );
 
-  const esPerfil = view.kind === "profile";
-
-  if (esPerfil)
     return (
-      <div className="flex min-w-0 items-center gap-3">
-        <button
-          type="button"
-          onClick={view.onBack}
-          className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[10px] border-0 bg-transparent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#294c6b]"
-          aria-label="Volver"
-          title="Volver"
-        >
-          <img
-            src="/asistodo-logo.svg"
-            alt="ASISTODO"
-            width="40"
-            height="40"
-            className="max-md:size-[34px]"
-          />
-        </button>
-        <span className="h-7 w-px shrink-0 bg-[#364454]" aria-hidden="true" />
-        <h1 className="m-0! truncate text-[1.375rem]! leading-tight! font-bold! text-menu-ink max-md:text-lg!">
-          {view.title}
-        </h1>
+      <div className="flex min-w-0 grow basis-72 items-center gap-6 max-md:gap-3">
+        {view.kind === "profile" ? (
+          <button
+            type="button"
+            onClick={view.onBack}
+            className={brandClass}
+            aria-label="Volver"
+            title="Volver"
+          >
+            {brand}
+          </button>
+        ) : (
+          <a href="/" className={brandClass} aria-label="ASISTODO, inicio">
+            {brand}
+          </a>
+        )}
+        {(view.kind === "profile" || user) && (
+          <span className="h-7 w-px shrink-0 bg-[#526176]" aria-hidden="true" />
+        )}
+        {view.kind === "profile" ? (
+          <h1 className="m-0! text-lg! leading-tight! font-bold! text-menu-ink">
+            {view.title}
+          </h1>
+        ) : user && (
+          <Link
+            to="/perfil"
+            state={{ from: "/menu" }}
+            className="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-md text-[15px] leading-[1.4] text-menu-copy! no-underline underline-offset-4 hover:text-menu-ink! hover:underline"
+          >
+            <span className="line-clamp-2 [overflow-wrap:anywhere]">
+              ¡Hola, {user.name}!
+            </span>
+            <IonIcon icon={personOutline} className="shrink-0" aria-hidden="true" />
+          </Link>
+        )}
       </div>
     );
+  }
 
   // El consumidor decide el destino; la navbar no altera por su cuenta el historial.
   return (
@@ -210,7 +205,7 @@ export default function AppNavbar({ view, onUsuarioChange }: AppNavbarProps) {
   const [streakOpen, setStreakOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const menu = view.kind === "menu";
+  const showSession = view.kind === "menu" || view.kind === "profile";
   // El saludo del menú ya abre el perfil; el calendario necesita el icono como entrada propia.
   const puedeVerPerfil =
     session.kind === "authenticated" && view.kind === "calendar";
@@ -221,12 +216,9 @@ export default function AppNavbar({ view, onUsuarioChange }: AppNavbarProps) {
     setStreakOpen(false);
     logout();
   };
-  // El menú permite saludo y cuenta; el perfil lleva título junto a la marca; calendario/juego reservan un centro flexible para el título.
-  const layoutClass = menu
-    ? "menu-nav mx-auto flex min-h-[88px] max-w-[1180px] flex-wrap items-center gap-6 px-9 py-4 text-menu-ink max-md:min-h-[78px] max-md:gap-3.5 max-md:px-5 max-md:py-3 max-[360px]:gap-1.5 max-[360px]:px-3"
-    : view.kind === "profile"
-      ? "menu-nav mx-auto grid min-h-[88px] w-full max-w-[1180px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-9 py-4 text-menu-ink max-md:min-h-[78px] max-md:gap-2 max-md:px-3 max-md:py-3"
-      : "menu-nav mx-auto grid min-h-[88px] w-full max-w-[1180px] grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 px-9 py-4 text-menu-ink max-md:min-h-[78px] max-md:gap-2 max-md:px-3 max-md:py-3";
+  const layoutClass = showSession
+    ? "menu-nav mx-auto flex min-h-[88px] max-w-[1180px] flex-wrap items-center gap-x-6 gap-y-2 px-9 py-4 text-menu-ink max-md:min-h-[78px] max-md:gap-x-3 max-md:px-5 max-md:py-3 max-[360px]:gap-1.5 max-[360px]:px-3"
+    : "menu-nav mx-auto grid min-h-[88px] w-full max-w-[1180px] grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 px-9 py-4 text-menu-ink max-md:min-h-[78px] max-md:gap-2 max-md:px-3 max-md:py-3";
 
   return (
     <>
@@ -273,7 +265,7 @@ export default function AppNavbar({ view, onUsuarioChange }: AppNavbarProps) {
               </div>
             ) : (
               <NavbarAccount
-                showSession={menu || view.kind === "profile"}
+                showSession={showSession}
                 user={session.user}
                 racha={economy.racha ?? 0}
                 points={economy.puntos}
